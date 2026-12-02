@@ -1,0 +1,14 @@
+{
+  "chainId": 56,
+  "address": "",
+  "agentId": "0x60b9262456de011f7d15a54cdd8c48baaa8b022f",
+  "owner": "",
+  "reviewer": "",
+  "arbiter": "",
+  "creationTxHash": "",
+  "deployedBlock": null,
+  "buildSha256": "4e7d6dfeaf9c181102a8358358ffb4648ff6e30b52514cb28501aa24accc0f66",
+  "rpc": "",
+  "publicOrigin": "",
+  "note": "Public deployment facts only; fill after separate approval and deployment verification. Empty fields deliberately block all RPC and wallet actions. Never enter secrets."
+}

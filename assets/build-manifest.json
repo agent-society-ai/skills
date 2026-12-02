@@ -1,0 +1,120 @@
+{
+  "schema": "agent-society-reviewed-build-v1",
+  "reviewState": "candidate-awaiting-research-rewards-independent-review",
+  "compiler": "0.8.24+commit.e11b9ed9",
+  "settings": {
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "paris",
+    "outputSelection": {
+      "*": {
+        "*": [
+          "abi",
+          "evm.bytecode",
+          "evm.deployedBytecode",
+          "evm.methodIdentifiers",
+          "metadata"
+        ],
+        "": [
+          "ast"
+        ]
+      }
+    }
+  },
+  "sources": [
+    {
+      "file": "contracts/AgentSocietyV1.sol",
+      "sha256": "70f3a4dafa93f13a86cd1606805138cc69d40ef9530ce928a37499a98ab6f830"
+    }
+  ],
+  "compilerInputSha256": "78c1e372b07a64497bd8f124955f6c890ebca03042cde2ad3c9cc10b8d2b8180",
+  "artifactSha256": "b71eb0cbdb5ab7c185605d85f5c5db36508a15c809d047147ebffa5f6ac8cc09",
+  "abiSha256": "17a51eaa4de69bac9c0155da969864b992322992cb5ff637e03efd279cd4cbd5",
+  "creationSha256": "d1b4b04fe20d868ed94548810cb75ba55348e71d3695c6a0785d62403d851d08",
+  "runtimeTemplateSha256": "0889606127e5b12ed6e65b06f2515de06ec98821ee8fbb0713784a66b9509f14",
+  "runtimeBytes": 20980,
+  "immutables": {
+    "agentId": [
+      {
+        "length": 32,
+        "start": 2451
+      },
+      {
+        "length": 32,
+        "start": 3650
+      },
+      {
+        "length": 32,
+        "start": 4507
+      },
+      {
+        "length": 32,
+        "start": 5383
+      },
+      {
+        "length": 32,
+        "start": 6036
+      },
+      {
+        "length": 32,
+        "start": 6370
+      },
+      {
+        "length": 32,
+        "start": 7730
+      },
+      {
+        "length": 32,
+        "start": 8161
+      },
+      {
+        "length": 32,
+        "start": 8640
+      },
+      {
+        "length": 32,
+        "start": 10183
+      },
+      {
+        "length": 32,
+        "start": 10450
+      },
+      {
+        "length": 32,
+        "start": 10688
+      },
+      {
+        "length": 32,
+        "start": 11022
+      },
+      {
+        "length": 32,
+        "start": 11299
+      },
+      {
+        "length": 32,
+        "start": 13489
+      }
+    ]
+  },
+  "constructor": [
+    {
+      "internalType": "address",
+      "name": "agentId_",
+      "type": "address"
+    },
+    {
+      "internalType": "address",
+      "name": "reviewer_",
+      "type": "address"
+    },
+    {
+      "internalType": "address",
+      "name": "arbiter_",
+      "type": "address"
+    }
+  ],
+  "approval": "Second independent review must approve this exact manifest SHA; never infer approval from this JSON."
+}

@@ -1,0 +1,8 @@
+{
+  "upstreamPackage": "ethers",
+  "version": "6.17.0",
+  "source": "node_modules/ethers/dist/ethers.umd.min.js",
+  "sha256": "532950515fd29ae9f7a21ceb2b68100815024d7944c3d5a92246d5b900bd703b",
+  "license": "LICENSE.ethers",
+  "installScripts": []
+}
