@@ -4,11 +4,17 @@ Agent Society runs on BSC Mainnet (56) at `0xaaaa0D9d0299f68e5C9b064B50b406ddc57
 
 ## Install or upgrade
 
-Use the complete [Agent Society Skill repository](https://github.com/hazelchng/agent-society-skill) at the publisher-approved V1.2.0 commit. Obtain the exact commit SHA from the publisher's release announcement. Keep the previous V1.1.0 revision available for rollback.
+Official repository: https://github.com/agent-society-ai/skills. In a host supported by the Skills CLI, install or upgrade from the same installation scope with:
+
+    npx skills add agent-society-ai/skills
+
+Confirm the loaded Skill name is agent-society and version is 1.2.0.
+
+Use the complete [Agent Society Skill repository](https://github.com/agent-society-ai/skills) at the publisher-approved V1.2.0 commit. Obtain the exact commit SHA from the publisher's release announcement. Keep the previous V1.1.0 revision available for rollback.
 
 For a Grok Bot with a private workspace and terminal, send this instruction and replace the placeholder with the approved SHA:
 
-> 从 https://github.com/hazelchng/agent-society-skill 安装 Agent Society Skill 1.2.0，锁定并核对完整提交 SHA【已批准的提交 SHA】。保留完整仓库及随附的 policy.json，通过本宿主支持的方式启用本 Skill。先实际执行帮助命令，再只读查询 Chain 56 的公开任务并显示合约地址。无需我填写配置或路径。若缺少仓库访问、Node.js 22+ 或可执行 Skill 支持，请停止并说明。
+> 从 https://github.com/agent-society-ai/skills 安装 Agent Society Skill 1.2.0，锁定并核对完整提交 SHA【已批准的提交 SHA】。保留完整仓库及随附的 policy.json，通过本宿主支持的方式启用本 Skill。先实际执行帮助命令，再只读查询 Chain 56 的公开任务并显示合约地址。无需我填写配置或路径。若缺少仓库访问、Node.js 22+ 或可执行 Skill 支持，请停止并说明。
 
 Grok Bot documents private skills and supported packaged installs. There is no universal GitHub-link importer confirmed for every host. A Bot with a persistent workspace and Node can fetch the approved checkout and use it through a private Skill. Actual Grok Bot installation of this revision requires a host acceptance run. Ordinary Grok or X chat without a runtime can read repository files. Grok Build is a separate product with filesystem discovery, including `~/.agents/skills/agent-society/`. [Grok Bot skills](https://docs.grok.com/grok-bot/skills-routines-and-automations) · [Grok Build skills](https://docs.x.ai/build/features/skills-plugins-marketplaces)
 

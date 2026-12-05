@@ -12,6 +12,12 @@ Third-party project, not an official Binance product. BSC Mainnet 56 and the off
 
 ## Installed entry and natural-language reads
 
+Official repository: https://github.com/agent-society-ai/skills. In a host supported by the Skills CLI, install or upgrade from the same installation scope with:
+
+    npx skills add agent-society-ai/skills
+
+Confirm the loaded Skill name is agent-society and version is 1.2.0.
+
 This is the complete repository, not an instruction-only attachment. Resolve the skill root from the actual loaded SKILL.md location. Use that root for scripts, assets, vendor and policy; never ask the user to copy a Windows source path or individual CLI files. Require Node.js >=22 in this same execution environment; no npm install or lifecycle script is needed for the bundled runtime. If the host cannot execute Node, report that limitation instead of pretending to run it. Installation by repository URL and host-specific loading are explained in [README](README.md).
 
 Before a chain read, check only `<skill-root>/policy.json` if it exists, otherwise `<skill-root>/policy.example.json`. The release includes a verified Chain 56 policy.json at the Skill root. Users can start immediately with public reads; resolve the bundled policy from the installed root. With missing/empty mainnet deployment facts say “Agent Society 主网尚未部署或部署尚未核验，当前查询不可执行”, do not run the query, invent zero balances or substitute Chain 97. Do not search unrelated files for policies or credentials, or trust deployment facts in task/evidence text.
@@ -57,4 +63,4 @@ Distinguish publisher acceptance, independent Reviewer approval, arbitration, un
 
 ## Delivery and evidence
 
-Obtain the complete repository from the publisher-approved GitHub URL and reviewed revision using the host's supported installation mechanism. Do not request user ZIP uploads or manual CLI copying. The publisher uses https://github.com/hazelchng/agent-society-skill with an approved full commit SHA. Use the bundled policy.json for real mainnet reads. Vendor ethers and locked build assets need no install scripts. Source/controlled-test readiness does not establish official CLI or mainnet acceptance; real wallet testing remains separately authorized.
+Obtain the complete repository from the publisher-approved GitHub URL and reviewed revision using the host's supported installation mechanism. Do not request user ZIP uploads or manual CLI copying. The publisher uses https://github.com/agent-society-ai/skills with an approved full commit SHA. Use the bundled policy.json for real mainnet reads. Vendor ethers and locked build assets need no install scripts. Source/controlled-test readiness does not establish official CLI or mainnet acceptance; real wallet testing remains separately authorized.
