@@ -1,6 +1,10 @@
 {
-  "schema": "agent-society-reviewed-build-v1",
-  "reviewState": "candidate-awaiting-research-rewards-independent-review",
+  "schema": "agent-society-mainnet-mvp-build-v1",
+  "state": "CANDIDATE_NOT_DEPLOYMENT_APPROVAL",
+  "chainId": 56,
+  "contract": "AgentSocietyMainnetV1",
+  "fullyQualifiedContract": "contracts/AgentSocietyMainnetV1.sol:AgentSocietyMainnetV1",
+  "officialAgentId": "0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F",
   "compiler": "0.8.24+commit.e11b9ed9",
   "settings": {
     "optimizer": {
@@ -23,79 +27,57 @@
       }
     }
   },
-  "sources": [
-    {
-      "file": "contracts/AgentSocietyV1.sol",
-      "sha256": "70f3a4dafa93f13a86cd1606805138cc69d40ef9530ce928a37499a98ab6f830"
-    }
-  ],
-  "compilerInputSha256": "78c1e372b07a64497bd8f124955f6c890ebca03042cde2ad3c9cc10b8d2b8180",
-  "artifactSha256": "b71eb0cbdb5ab7c185605d85f5c5db36508a15c809d047147ebffa5f6ac8cc09",
-  "abiSha256": "17a51eaa4de69bac9c0155da969864b992322992cb5ff637e03efd279cd4cbd5",
-  "creationSha256": "d1b4b04fe20d868ed94548810cb75ba55348e71d3695c6a0785d62403d851d08",
-  "runtimeTemplateSha256": "0889606127e5b12ed6e65b06f2515de06ec98821ee8fbb0713784a66b9509f14",
-  "runtimeBytes": 20980,
-  "immutables": {
-    "agentId": [
+  "sourceSha256": "15ada3abc986d29f7946836c4e92bbb8bf2bc4495a880734705c37199eb3d853",
+  "artifactSha256": "e373b1f6f0aa78b28a7bc5b30093e90e86dffd0a05edaa8d56ee2b9d488bbfd0",
+  "abiSha256": "19561e7ea6fa1efd8b764a08536ead30e1282305ab8b4ca691406bdadb08b728",
+  "compilerInputSha256": "cf57781e872a0e963eea4c81453dd8478bf6de0577e649d2db19e066c697300e",
+  "creationBytecodeSha256": "79b07508d79f78731ec49bdc27048cdd1ed6187dad1e05e000975766cd0c9935",
+  "runtimeTemplateSha256": "7904b1cfc53a64bc8f5cdd8f978dc0ae8d7cfbbf1b94742c78abf690a3f8edde",
+  "expectedOfficialRuntimeSha256": "9d91a50bce00193d005236547a4b5f424e092e84b5f9b82d31ba86b76767b92b",
+  "expectedOfficialRuntimeKeccak256": "0x4ea942a498dbbdbaaf5996628c6057ecc3289c2c63b60eb96c1addd769657a47",
+  "runtimeBytes": 19265,
+  "creationBytes": 20066,
+  "immutableReferences": {
+    "67": [
       {
         "length": 32,
-        "start": 2451
+        "start": 2378
       },
       {
         "length": 32,
-        "start": 3650
+        "start": 3577
       },
       {
         "length": 32,
-        "start": 4507
+        "start": 4434
       },
       {
         "length": 32,
-        "start": 5383
+        "start": 5389
       },
       {
         "length": 32,
-        "start": 6036
+        "start": 7125
       },
       {
         "length": 32,
-        "start": 6370
+        "start": 7642
       },
       {
         "length": 32,
-        "start": 7730
+        "start": 9337
       },
       {
         "length": 32,
-        "start": 8161
+        "start": 9604
       },
       {
         "length": 32,
-        "start": 8640
+        "start": 9842
       },
       {
         "length": 32,
-        "start": 10183
-      },
-      {
-        "length": 32,
-        "start": 10450
-      },
-      {
-        "length": 32,
-        "start": 10688
-      },
-      {
-        "length": 32,
-        "start": 11022
-      },
-      {
-        "length": 32,
-        "start": 11299
-      },
-      {
-        "length": 32,
-        "start": 13489
+        "start": 11406
       }
     ]
   },
@@ -107,6 +89,11 @@
     },
     {
       "internalType": "address",
+      "name": "owner_",
+      "type": "address"
+    },
+    {
+      "internalType": "address",
       "name": "reviewer_",
       "type": "address"
     },
@@ -114,7 +101,21 @@
       "internalType": "address",
       "name": "arbiter_",
       "type": "address"
+    },
+    {
+      "internalType": "address",
+      "name": "guardian_",
+      "type": "address"
     }
   ],
-  "approval": "Second independent review must approve this exact manifest SHA; never infer approval from this JSON."
+  "roles": {
+    "owner": "",
+    "reviewer": "",
+    "arbiter": "",
+    "guardian": ""
+  },
+  "societyAddress": "",
+  "deploymentTxHash": "",
+  "independentReview": "PENDING_FOR_THIS_NEW_BUILD",
+  "note": "No test-only ID fixture, credentials, MockAgentId or historical deployment binding is a production build source."
 }

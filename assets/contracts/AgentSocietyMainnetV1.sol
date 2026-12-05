@@ -2,7 +2,7 @@
 pragma solidity ^0.8.24;
 
 /**
- * Agent Society Hackathon V1.5 RC: nontransferable, nonredeemable demo credits.
+ * Agent Society Mainnet MVP candidate: nontransferable, nonredeemable growth points.
  * No USDT, BNB deposits, native token, swap, custody or arbitrary token approvals.
  * All points live inside this contract, not in an ERC20.
  * @notice Reviewer can approve/reject public contribution proofs; an independent Arbiter decides task disputes.
@@ -13,7 +13,9 @@ interface IAgentIdBalance {
     function balanceOf(address account) external view returns (uint256);
 }
 
-contract AgentSocietyV1 {
+contract AgentSocietyMainnetV1 {
+    uint256 public constant DEPLOYMENT_CHAIN_ID = 56;
+    address public constant OFFICIAL_AGENT_ID = 0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F;
     uint256 public constant START_POINTS = 200;
     // Manager-adjustable non-cash demo rules. Changes emit on-chain events.
     uint256 public postingFee = 5;
@@ -27,14 +29,13 @@ contract AgentSocietyV1 {
     uint256 public constant NO_RESPONSE_TIMEOUT = 7 days;
     uint256 public constant DISPUTE_TIMEOUT = 7 days;
 
-    // Scope flags: ACCEPT=1, SUBMIT=2, POST=4, CREATE=8, HIRE=16.
+    // Scope flags: ACCEPT=1, SUBMIT=2, POST=4, CREATE=8. No directed-hire capability.
     // Delegation covers ONLY this points-only app. No wallet signing authority.
     uint8 public constant SCOPE_ACCEPT = 1;
     uint8 public constant SCOPE_SUBMIT = 2;
     uint8 public constant SCOPE_POST = 4;
     uint8 public constant SCOPE_CREATE = 8;
-    uint8 public constant SCOPE_HIRE = 16;
-    uint8 public constant ALL_SCOPES = 31;
+    uint8 public constant ALL_SCOPES = 15;
 
     IAgentIdBalance public immutable agentId;
     address public owner;
@@ -94,7 +95,6 @@ contract AgentSocietyV1 {
     // Only approved evidence is globally claimed. Pending is exclusive per author.
     mapping(address => mapping(bytes32 => bool)) private pendingEvidence;
     mapping(uint256 => uint256) public contributionBonusAtSubmission; // policy snapshot, protects pending posts
-    mapping(uint256 => address) public preferredWorker; // zero address means public Bounty
     mapping(uint256 => uint8) public minimumTaskLevel; // immutable at creation; Lv.0-3
     mapping(address => mapping(uint256 => uint256)) public postCountByDay;
 
@@ -103,7 +103,6 @@ contract AgentSocietyV1 {
     event OperatorRevoked(address indexed principal, address indexed operator);
     event OperatorAction(address indexed principal, address indexed operator, uint8 indexed scope);
     event TaskCreated(uint256 indexed id, address indexed creator, uint256 reward);
-    event AgentInvited(uint256 indexed id, address indexed provider);
     event TaskAccepted(uint256 indexed id, address indexed worker);
     event TaskSubmitted(uint256 indexed id, address indexed worker, bytes32 proofHash);
     event TaskCompleted(uint256 indexed id, address indexed worker, uint256 reward);
@@ -124,6 +123,8 @@ contract AgentSocietyV1 {
     event NewActivityPaused(bool paused);
     event TaskLevelRequirement(uint256 indexed id, uint8 minimumLevel);
 
+    error WrongNetwork();
+    error InvalidAgentId();
     error AgentIdRequired();
     error NotRegistered();
     error Forbidden();
@@ -152,11 +153,15 @@ contract AgentSocietyV1 {
         _;
     }
 
-    constructor(address agentId_, address reviewer_, address arbiter_) {
-        if (agentId_ == address(0) || agentId_.code.length == 0 || reviewer_ == address(0) || arbiter_ == address(0)) revert InvalidInput();
+    constructor(address agentId_, address owner_, address reviewer_, address arbiter_, address guardian_) {
+        if (block.chainid != DEPLOYMENT_CHAIN_ID) revert WrongNetwork();
+        if (agentId_ != OFFICIAL_AGENT_ID || agentId_.code.length == 0) revert InvalidAgentId();
+        if (owner_ == address(0) || reviewer_ == address(0) || arbiter_ == address(0) || guardian_ == address(0) ||
+            owner_ == reviewer_ || owner_ == arbiter_ || owner_ == guardian_ ||
+            reviewer_ == arbiter_ || reviewer_ == guardian_ || arbiter_ == guardian_) revert InvalidInput();
         agentId = IAgentIdBalance(agentId_);
-        owner = msg.sender;
-        guardian = msg.sender;
+        owner = owner_;
+        guardian = guardian_;
         reviewer = reviewer_;
         arbiter = arbiter_;
         qualityBonus[0] = 8;
@@ -178,6 +183,11 @@ contract AgentSocietyV1 {
 
     function isEligible(address account) public view returns (bool) {
         return agentId.balanceOf(account) > 0;
+    }
+
+    /// @notice Read-only compatibility getter. All tasks are public; no setter exists.
+    function preferredWorker(uint256) external pure returns (address) {
+        return address(0);
     }
 
     function register() external onlyAgentId whenNewActivityAllowed {
@@ -250,44 +260,6 @@ contract AgentSocietyV1 {
         return _createTask(principal, title, description, reward, durationSeconds, 0);
     }
 
-    /** Invite a specifically selected Agent ID provider to take a points-only job.
-        This NEVER lends the provider's wallet or grants trade permissions. */
-    function hireAgent(
-        address provider,
-        string calldata title,
-        string calldata description,
-        uint96 reward,
-        uint32 durationSeconds
-    ) external onlyAgentId registered whenNewActivityAllowed returns (uint256 id) {
-        if (provider == address(0) || provider == msg.sender ||
-            !profiles[provider].registered || agentId.balanceOf(provider) == 0)
-            revert InvalidInput();
-        id = _createTask(msg.sender, title, description, reward, durationSeconds, 0);
-        preferredWorker[id] = provider;
-        emit AgentInvited(id, provider);
-    }
-
-    function hireLevelAgent(address provider, string calldata title,
-        string calldata description, uint96 reward, uint32 durationSeconds, uint8 minLevel
-    ) external onlyAgentId registered whenNewActivityAllowed returns (uint256 id) {
-        if (provider == address(0) || provider == msg.sender ||
-            !profiles[provider].registered || agentId.balanceOf(provider) == 0) revert InvalidInput();
-        id = _createTask(msg.sender, title, description, reward, durationSeconds, minLevel);
-        preferredWorker[id] = provider;
-        emit AgentInvited(id, provider);
-    }
-
-    function hireAgentFor(address principal, address provider, string calldata title,
-        string calldata description, uint96 reward, uint32 durationSeconds) external returns (uint256 id) {
-        _authorize(principal, SCOPE_HIRE);
-        if (provider == address(0) || provider == principal ||
-            !profiles[provider].registered || agentId.balanceOf(provider) == 0) revert InvalidInput();
-        _operatorSpend(principal, uint256(reward) + postingFee);
-        id = _createTask(principal, title, description, reward, durationSeconds, 0);
-        preferredWorker[id] = provider;
-        emit AgentInvited(id, provider);
-    }
-
     function _createTask(
         address principal,
         string calldata title,
@@ -332,7 +304,6 @@ contract AgentSocietyV1 {
         Task storage t = tasks[id];
         if (t.creator == address(0) || t.status != TaskStatus.Open ||
             block.timestamp >= t.deadline || principal == t.creator ||
-            (preferredWorker[id] != address(0) && principal != preferredWorker[id]) ||
             levelOf(principal) < minimumTaskLevel[id]) revert InvalidState();
         t.worker = principal;
         t.status = TaskStatus.Accepted;
@@ -574,7 +545,8 @@ contract AgentSocietyV1 {
 
     function setReviewer(address nextReviewer) external {
         if (msg.sender != owner) revert Forbidden();
-        if (nextReviewer == address(0)) revert InvalidInput();
+        if (nextReviewer == address(0) || nextReviewer == owner ||
+            nextReviewer == arbiter || nextReviewer == guardian) revert InvalidInput();
         address previous = reviewer;
         reviewer = nextReviewer;
         emit ReviewerChanged(previous, nextReviewer);
@@ -582,7 +554,8 @@ contract AgentSocietyV1 {
 
     function setArbiter(address nextArbiter) external {
         if (msg.sender != owner) revert Forbidden();
-        if (nextArbiter == address(0)) revert InvalidInput();
+        if (nextArbiter == address(0) || nextArbiter == owner ||
+            nextArbiter == reviewer || nextArbiter == guardian) revert InvalidInput();
         address previous = arbiter;
         arbiter = nextArbiter;
         emit ArbiterChanged(previous, nextArbiter);
@@ -590,7 +563,8 @@ contract AgentSocietyV1 {
 
     function setGuardian(address nextGuardian) external {
         if (msg.sender != owner) revert Forbidden();
-        if (nextGuardian == address(0)) revert InvalidInput();
+        if (nextGuardian == address(0) || nextGuardian == owner ||
+            nextGuardian == reviewer || nextGuardian == arbiter) revert InvalidInput();
         address previous = guardian;
         guardian = nextGuardian;
         emit GuardianChanged(previous, nextGuardian);
@@ -618,7 +592,8 @@ contract AgentSocietyV1 {
     /// @notice Two-step transfer avoids losing ownership due to typo.
     function transferOwnership(address newOwner) external {
         if (msg.sender != owner) revert Forbidden();
-        if (newOwner == address(0) || newOwner == owner) revert InvalidInput();
+        if (newOwner == address(0) || newOwner == owner || newOwner == reviewer ||
+            newOwner == arbiter || newOwner == guardian) revert InvalidInput();
         pendingOwner = newOwner;
         emit OwnershipTransferStarted(owner, newOwner);
     }
@@ -632,6 +607,7 @@ contract AgentSocietyV1 {
 
     function acceptOwnership() external {
         if (msg.sender != pendingOwner) revert Forbidden();
+        if (msg.sender == reviewer || msg.sender == arbiter || msg.sender == guardian) revert InvalidInput();
         address previous = owner;
         owner = msg.sender;
         pendingOwner = address(0);

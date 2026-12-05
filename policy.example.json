@@ -7,8 +7,9 @@
   "arbiter": "",
   "creationTxHash": "",
   "deployedBlock": null,
-  "buildSha256": "4e7d6dfeaf9c181102a8358358ffb4648ff6e30b52514cb28501aa24accc0f66",
+  "buildSha256": "88c978c9cda75b82d5d1710d084b47ee8bb632261ed23c4ac68f5344f7bc8012",
   "rpc": "",
   "publicOrigin": "",
-  "note": "Public deployment facts only; fill after separate approval and deployment verification. Empty fields deliberately block all RPC and wallet actions. Never enter secrets."
+  "note": "Public deployment facts only; fill after separate approval and deployment verification. Empty fields deliberately block all RPC and wallet actions. Never enter secrets.",
+  "guardian": ""
 }

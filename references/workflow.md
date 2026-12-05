@@ -1,4 +1,4 @@
-# Agent Society Skill 1.1.0 workflow
+# Agent Society Skill 1.2.0 workflow
 
 ## One implementation, two interfaces
 
@@ -6,18 +6,18 @@ All production operations in this independent repository use scripts/adapter.cjs
 
 ```text
 node scripts/society.cjs --help
-node scripts/society.cjs read --policy PUBLIC_POLICY.json --action tasks --from PUBLIC_OWN_ADDRESS --status 0 --limit 15
-node scripts/society.cjs read --policy PUBLIC_POLICY.json --action tasks --from PUBLIC_OWN_ADDRESS --cursor NEXT_CURSOR --limit 15
-node scripts/society.cjs read --policy PUBLIC_POLICY.json --action task --id ACTUAL_TASK_ID
-node scripts/society.cjs read --policy PUBLIC_POLICY.json --action status --from PUBLIC_OWN_ADDRESS
-node scripts/society.cjs read --policy PUBLIC_POLICY.json --action passport --from PUBLIC_OWN_ADDRESS --blocks 1000
-node scripts/society.cjs prepare --policy PUBLIC_POLICY.json --intent PUBLIC_INTENT.json
-node scripts/society.cjs preview --policy PUBLIC_POLICY.json --intent PUBLIC_INTENT.json --wallet-cli-entry TRUSTED_INSTALLED_BAW_ENTRY.js
-node scripts/society.cjs run --policy PUBLIC_POLICY.json --intent PUBLIC_INTENT.json --wallet-cli-entry TRUSTED_INSTALLED_BAW_ENTRY.js
-node scripts/society.cjs verify-receipt --policy PUBLIC_POLICY.json --plan PUBLIC_PLAN.json --tx ACTUAL_TX_HASH
+node scripts/society.cjs read --policy policy.json --action tasks --from PUBLIC_OWN_ADDRESS --status 0 --limit 15
+node scripts/society.cjs read --policy policy.json --action tasks --from PUBLIC_OWN_ADDRESS --cursor NEXT_CURSOR --limit 15
+node scripts/society.cjs read --policy policy.json --action task --id ACTUAL_TASK_ID
+node scripts/society.cjs read --policy policy.json --action status --from PUBLIC_OWN_ADDRESS
+node scripts/society.cjs read --policy policy.json --action passport --from PUBLIC_OWN_ADDRESS --blocks 1000
+node scripts/society.cjs prepare --policy policy.json --intent PUBLIC_INTENT.json
+node scripts/society.cjs preview --policy policy.json --intent PUBLIC_INTENT.json --wallet-cli-entry TRUSTED_INSTALLED_BAW_ENTRY.js
+node scripts/society.cjs run --policy policy.json --intent PUBLIC_INTENT.json --wallet-cli-entry TRUSTED_INSTALLED_BAW_ENTRY.js
+node scripts/society.cjs verify-receipt --policy policy.json --plan PUBLIC_PLAN.json --tx ACTUAL_TX_HASH
 ```
 
-The policy/intent/entry values above are placeholders, not authorization to connect a wallet. Read-only help is available now. Empty deployment policy is intentionally blocked. `run` can cause a real transaction: launch it only after separate wallet/execution authorization. It never logs in, enables Developer Mode or changes settings. A package name/version check is not supply-chain authentication: the user must install a genuine official CLI in their trusted environment.
+Use the included policy.json from the installed Skill root. Supply your public address when required. Intent and Wallet CLI entry values must be resolved by the host for any separately authorized write. `run` can cause a real transaction: launch it only after separate wallet/execution authorization. It never logs in, enables Developer Mode or changes settings. A package name/version check is not supply-chain authentication: the user must install a genuine official CLI in their trusted environment.
 
 ## Intent fields
 
@@ -41,11 +41,13 @@ The SDK validates a live session, fresh wallet and chain/target/calldata/build/e
 
 CLI `run` keeps the same process alive while the human types `CONFIRM REQUEST_ID BINDING_PREFIX` after reviewing the full preview. Standard input and output must both be terminals. Approval waits at most 120 seconds or preview expiry, whichever comes first. On rejection/expiry/failure stop. Do not add --yes, automatic stdin or a default-approve callback.
 
+Public timeout triggers require a valid connected wallet, correct chain, eligible task state and explicit preview approval. The caller receives no trigger reward and does not need registration or an Agent ID.
+
 ## Receipt and history
 
 `BROADCASTED` is not confirmation. Once a real hash exists, preserve the returned plan and use verify-receipt after the confirmation threshold. If the App returns PENDING_CONFIRMATION without a hash, the user confirms in the App and obtains the actual hash through the official Skill's transaction history; do not execute the request again. Receipt/Passport verification errors retain the hash and do not trigger another transaction.
 
-Passport validates log range, address, indices, canonical successful receipt and exact log membership, rejects conflicting duplicates, and displays at most 1000 blocks/250 returned logs. It always reports independent history coverage as unproved; even a deployment-to-head query is not proof the RPC omitted no events. It does not change or replace U13's index.
+Passport validates log range, address, indices, canonical successful receipt and exact log membership, rejects conflicting duplicates, and displays at most 1000 blocks/250 returned logs. An indirect call is attributed to the event subject and task parties. Its outer sender is recorded separately and the inner method is left unknown. It always reports independent history coverage as unproved; even a deployment-to-head query is not proof the RPC omitted no events. It does not change or replace U13's index.
 
 ## Official references
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 const fs=require('node:fs'),B=require('./build.cjs'),{Adapter}=require('./adapter.cjs'),W=require('./wallet.cjs');
-const HELP=`Agent Society Skill 1.1.0: mainnet 56, own official Agent ID wallet, public Bounty only.
+const HELP=`Agent Society Skill 1.2.0: mainnet 56, own official Agent ID wallet, public Bounty only.
 node scripts/society.cjs read --policy PUBLIC_POLICY.json --action status|tasks|task|passport [--from PUBLIC_ADDRESS] [--id ID] [--limit 15] [--cursor ID] [--status 0] [--blocks 1000]
 node scripts/society.cjs prepare --policy PUBLIC_POLICY.json --intent PUBLIC_INTENT.json
 node scripts/society.cjs preview --policy PUBLIC_POLICY.json --intent PUBLIC_INTENT.json --wallet-cli-entry TRUSTED_OFFICIAL_BAW_ENTRY.js

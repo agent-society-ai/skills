@@ -1,0 +1,14 @@
+{
+  "chainId": 56,
+  "address": "0xaaaa0D9d0299f68e5C9b064B50b406ddc573eE39",
+  "agentId": "0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F",
+  "owner": "0x41322A1F0F636b3714e87b72af4464662623aeFC",
+  "reviewer": "0x2fcA3A8C6847A98fE84669a9F086B741c429D691",
+  "arbiter": "0xe99A44F67777107088728810a6B94fe965796e40",
+  "guardian": "0x2D86275C7C562AB67E80DA7e3d3c8535aa69d805",
+  "creationTxHash": "0x6a373eaf51c141f5c690058a4a66f4b6740f7ba8770f9392f5cb92ea4325ba1a",
+  "deployedBlock": 137590312,
+  "buildSha256": "88c978c9cda75b82d5d1710d084b47ee8bb632261ed23c4ac68f5344f7bc8012",
+  "rpc": "https://bsc-rpc.publicnode.com/",
+  "publicOrigin": ""
+}

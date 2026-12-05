@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const {isPublicSettlement}=require('./adapter.cjs');
 const sessions=new WeakMap(),executionPermits=new WeakMap(),consumedIds=new WeakMap();
 const digest=x=>require('node:crypto').createHash('sha256').update(JSON.stringify(x,(_k,v)=>typeof v==='bigint'?v.toString():v)).digest('hex');
 const equal=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
@@ -22,7 +23,7 @@ function officialRunner(entry){
  };
  return invoke;
 }
-async function context(invoke,from,now){
+async function context(invoke,from,now,action){
  const status=unwrap(await invoke(['wallet','status','--json']));if(status.status!=='CONNECTED')throw Error('Wallet not connected; do not login automatically');
  const chains=unwrap(await invoke(['wallet','chains','--json']));if(!Array.isArray(chains)||!chains.some(x=>String(x.binanceChainId)==='56'))throw Error('Official wallet chain 56 unavailable');
  const addresses=unwrap(await invoke(['wallet','address','--json']));if(!addresses.addresses?.some(x=>String(x.binanceChainId)==='56'&&equal(x.address,from)))throw Error('Wrong current Agentic Wallet address');
@@ -30,8 +31,13 @@ async function context(invoke,from,now){
  if(!s.devMode?.enabled||!Number.isFinite(s.devMode.expiresAt)||s.devMode.expiresAt<=now/1000||s.devMode.balanceExceeded!==false)throw Error('Developer Mode disabled, expired or balance restricted; no automatic changes');
  if(s.sessionExpireTime&&(!Number.isFinite(Date.parse(s.sessionExpireTime))||Date.parse(s.sessionExpireTime)<=now))throw Error('Official session expired');
  if(!['AutoReject','NeedConfirmation'].includes(s.abnormalTxnHandling)||!Number.isFinite(Number(s.devMode.dailyLimit))||!Number.isFinite(Number(s.developerModeQuotaUsed))||Number(s.developerModeQuotaUsed)>=Number(s.devMode.dailyLimit))throw Error('Wallet policy/quota unavailable or exhausted');
- const id=unwrap(await invoke(['wallet','agent-id','--json']));if(id?.claimed!==true||typeof id.agentId!=='string'||!id.agentId.endsWith('.ai'))throw Error('Official account Agent ID not confirmed; do not infer from a name or retry in a loop');
- return {chainId:56,from,agentId:id.agentId,developerMode:{enabled:true,expiresAt:s.devMode.expiresAt,dailyLimit:s.devMode.dailyLimit,quotaUsed:s.developerModeQuotaUsed},abnormalTxnHandling:s.abnormalTxnHandling,sessionExpireTime:s.sessionExpireTime||null};
+ let agentId=null;
+ if(!isPublicSettlement(action)){
+  const id=unwrap(await invoke(['wallet','agent-id','--json']));
+  if(id?.claimed!==true||typeof id.agentId!=='string'||!id.agentId.endsWith('.ai'))throw Error('Official account Agent ID not confirmed; do not infer from a name or retry in a loop');
+  agentId=id.agentId;
+ }
+ return {chainId:56,from,agentId,developerMode:{enabled:true,expiresAt:s.devMode.expiresAt,dailyLimit:s.devMode.dailyLimit,quotaUsed:s.developerModeQuotaUsed},abnormalTxnHandling:s.abnormalTxnHandling,sessionExpireTime:s.sessionExpireTime||null};
 }
 function walletBinding(w){return {chainId:w.chainId,from:w.from.toLowerCase(),agentId:w.agentId,dailyLimit:w.developerMode.dailyLimit,abnormalTxnHandling:w.abnormalTxnHandling};}
 function checkLive(adapter,session,now){
@@ -42,14 +48,14 @@ function checkLive(adapter,session,now){
  return live;
 }
 async function preview(adapter,intent,invoke,options={}){
- const time=clock(options),wallet=await context(invoke,intent.from,time()),plan=await adapter.prepare(intent);
+ const time=clock(options),wallet=await context(invoke,intent.from,time(),intent.action),plan=await adapter.prepare(intent);
  if(plan.chainId!==56||!equal(plan.from,wallet.from)||!equal(plan.to,adapter.policy.address)||plan.value!=='0'||plan.buildSha256!==adapter.policy.buildSha256)throw Error('Plan wallet/network/target/build binding mismatch');
  const result=unwrap(await invoke(['contract-call','preview','--binanceChainId','56','--from',plan.from,'--to',plan.to,'--value','0','--inputData',plan.data,'--json']));
  if(typeof result?.requestId!=='string'||!result.requestId||typeof result.requireConfirmation!=='boolean'||!Number.isFinite(result.expiresAt)||result.expiresAt<=time()||result.simulationResult?.simulationCode!=='000000000'||result.simulationResult?.simulationErrorDetail||!result.parsedTx||!result.risks)throw Error('Unverified, failed or expired official preview');
  for(const key of ['contractAddress','recipient'])if(result.parsedTx[key]&&!equal(result.parsedTx[key],plan.to))throw Error('Official preview target mismatch');
  if(result.parsedTx.amount!==undefined&&BigInt(result.parsedTx.amount)!==0n)throw Error('Unexpected native asset transfer');
  const changes=result.simulationResult;if((changes.allowanceChanges||[]).length||(changes.authorityChanges||[]).length||(result.authorityChanges||[]).length||result.blockLevel==='Block'||changes.blockLevel==='Block')throw Error('Unexpected asset allowance or authority changes; stop');
- const current=await context(invoke,plan.from,time());if(digest(walletBinding(current))!==digest(walletBinding(wallet)))throw Error('Wallet policy changed during preview; re-preview');
+ const current=await context(invoke,plan.from,time(),plan.intent.action);if(digest(walletBinding(current))!==digest(walletBinding(wallet)))throw Error('Wallet policy changed during preview; re-preview');
  const session={plan,wallet:current,requestId:result.requestId,expiresAt:result.expiresAt,requireConfirmation:result.requireConfirmation,parsedTx:result.parsedTx,simulation:changes,risks:result.risks,tokenInfos:result.tokenInfos||{},notice:'Secure Auto Sign may broadcast immediately. Explicit human approval of this exact operation is required.'};
  sessions.set(session,{digest:digest(session),adapter,provider:adapter.provider,contract:adapter.c,policy:adapter.policy,invoke,state:'previewed',deadline:Math.min(result.expiresAt,current.developerMode.expiresAt*1000,current.sessionExpireTime?Date.parse(current.sessionExpireTime):Infinity)});
  return session;
@@ -59,7 +65,7 @@ async function executionCommand(adapter,session,confirmed,invoke,options={}){
  try{
   const time=clock(options),live=checkLive(adapter,session,time());
   if(confirmed!==true)throw Error('Explicit approval of this exact live preview required');
-  const current=await context(invoke,session.plan.from,time());
+  const current=await context(invoke,session.plan.from,time(),session.plan.intent.action);
   if(live.invoke!==invoke||digest(walletBinding(current))!==digest(walletBinding(session.wallet)))throw Error('Wallet transport or policy changed; re-preview');
   await adapter.validatePlan(session.plan);checkLive(adapter,session,time());
   return {executable:'baw',argv:['contract-call','execute','--requestId',session.requestId,'--json'],requiresSeparateUserAuthorization:true,adapterExecuted:false};
