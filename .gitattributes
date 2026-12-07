@@ -1,0 +1,2 @@
+# Integrity checks cover exact Git blob bytes, including the manifest and vendored assets.
+* -text

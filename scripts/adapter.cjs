@@ -1,5 +1,6 @@
 'use strict';
 const {ethers}=require('../vendor/ethers.cjs'),B=require('./build.cjs'),{canonicalEvidenceURI,publicProofUrl}=require('./evidence-uri.cjs');
+const { DEPLOYMENT, isReviewedDeployment } = require('./rpc.cjs');
 const METHODS=Object.freeze({'register':'register','create-task':'createLevelTask','accept-task':'acceptTask','submit-task':'submitTask','contribute':'submitContribution','approve-task':'approveTask','dispute-task':'disputeTask','cancel-task':'cancelOpenTask','settle-unanswered':'finalizeUnansweredTask','settle-dispute':'timeoutDispute'});
 const expectedEvents={register:'Registered',createLevelTask:'TaskCreated',acceptTask:'TaskAccepted',submitTask:'TaskSubmitted',submitContribution:'ContributionSubmitted',approveTask:'TaskCompleted',disputeTask:'TaskDisputed',cancelOpenTask:'TaskCancelled',finalizeUnansweredTask:'TaskCompleted',timeoutDispute:'TaskTimedOut'};
 function isPublicSettlement(action) {
@@ -12,7 +13,36 @@ function profile(p){return {registered:p.registered,joinedAt:p.joinedAt.toString
 function classify(event,method){if(event==='ContributionSubmitted')return '提交成功，尚未独立审核';if(event==='ContributionReviewed')return 'Reviewer 独立审核结果（不等于真实性认证）';if(event==='TaskSubmitted')return '交付证明提交成功，尚未验收';if(event==='TaskTimedOut')return '争议超时分账，不奖励正常完成 XP';if(event==='TaskCompleted')return {approveTask:'发布者验收',finalizeUnansweredTask:'无人回应结算（非独立审核）',resolveTask:'仲裁支持执行者'}[method]||'结算入口待核实';return event;}
 class Adapter{
  constructor(policy,provider){this.policy=B.policy(policy);this.provider=provider;this.build=B.load();this.c=new ethers.Contract(this.policy.address,this.build.artifact.abi,provider);}
- async anchor(){const p=this.provider,d=this.policy;if(Number((await p.getNetwork()).chainId)!==56)throw Error('Wrong network; mainnet 56 required');const head=await p.getBlockNumber(),at=head-6;if(at<d.deployedBlock)throw Error('Six confirmations required');const block=await p.getBlock(at);if(!block)throw Error('Confirmed anchor missing');const [tx,r,created,current,idCode]=await Promise.all([p.getTransaction(d.creationTxHash),p.getTransactionReceipt(d.creationTxHash),p.getCode(d.address,d.deployedBlock),p.getCode(d.address,at),p.getCode(d.agentId,at)]);const data=(await new ethers.ContractFactory(this.build.artifact.abi,this.build.artifact.bytecode).getDeployTransaction(d.agentId,d.owner,d.reviewer,d.arbiter,d.guardian)).data;if(!tx||!r||r.status!==1||tx.to!==null||tx.from.toLowerCase()!==d.owner.toLowerCase()||r.contractAddress?.toLowerCase()!==d.address.toLowerCase()||r.blockNumber!==d.deployedBlock||tx.data.toLowerCase()!==data.toLowerCase()||(r.hash||r.transactionHash)?.toLowerCase()!==d.creationTxHash.toLowerCase()||(await p.getBlock(d.deployedBlock))?.hash!==r.blockHash)throw Error('Approved creation receipt/constructor mismatch');const expected=B.expectedRuntime(this.build,d.agentId);if(created.toLowerCase()!==expected.toLowerCase()||current.toLowerCase()!==expected.toLowerCase()||idCode==='0x')throw Error('Reviewed runtime bytecode mismatch');if((await this.c.agentId({blockTag:at})).toLowerCase()!==d.agentId.toLowerCase())throw Error('Agent ID link mismatch');return {number:at,hash:block.hash,timestamp:Number(block.timestamp)};}
+ async anchor(){
+  const p=this.provider,d=this.policy;
+  if(Number((await p.getNetwork()).chainId)!==56)throw Error('Wrong network; mainnet 56 required');
+  const at=await p.getBlockNumber()-6;if(at<d.deployedBlock)throw Error('Six confirmations required');
+  const block=await p.getBlock(at);if(!block)throw Error('Confirmed anchor missing');
+  const [tx,r,created,current,idCode,creationBlock]=await Promise.all([
+   p.getTransaction(d.creationTxHash),p.getTransactionReceipt(d.creationTxHash),p.getCode(d.address,d.deployedBlock),
+   p.getCode(d.address,at),p.getCode(d.agentId,at),p.getBlock(d.deployedBlock),
+  ]);
+  const data=(await new ethers.ContractFactory(this.build.artifact.abi,this.build.artifact.bytecode).getDeployTransaction(d.agentId,d.owner,d.reviewer,d.arbiter,d.guardian)).data;
+  const same=(a,b)=>typeof a==="string"&&typeof b==="string"&&a.toLowerCase()===b.toLowerCase();
+  if(!tx||!r||r.status!==1||tx.to!==null||BigInt(tx.value)!==0n||Number(tx.chainId)!==56||
+    !same(tx.from,d.owner)||!same(r.from,d.owner)||!same(r.contractAddress,d.address)||
+    !same(tx.hash,d.creationTxHash)||!same(r.hash||r.transactionHash,d.creationTxHash)||
+    tx.blockNumber!==d.deployedBlock||r.blockNumber!==d.deployedBlock||
+    !same(tx.blockHash,r.blockHash)||!same(creationBlock?.hash,r.blockHash)||!same(tx.data,data)){
+   throw Error('Approved creation receipt/constructor mismatch');
+  }
+  const expected=B.expectedRuntime(this.build,d.agentId);
+  if(!same(created,expected)||!same(current,expected)||idCode==='0x')throw Error('Reviewed runtime bytecode mismatch');
+  if(isReviewedDeployment(d)){
+   if(!same(creationBlock?.hash,DEPLOYMENT.hash))throw Error('Reviewed deployment block hash mismatch');
+   for(const key of ['agentId','owner','reviewer','arbiter','guardian']){
+    if(!same(await this.c[key]({blockTag:d.deployedBlock}),d[key]))throw Error('Reviewed initial '+key+' mismatch');
+   }
+  }
+  if(!same(await this.c.agentId({blockTag:at}),d.agentId))throw Error('Agent ID link mismatch');
+  if(!same((await p.getBlock(at))?.hash,block.hash)||!same((await p.getBlock(d.deployedBlock))?.hash,r.blockHash))throw Error('Deployment or confirmed anchor changed');
+  return {number:at,hash:block.hash,timestamp:Number(block.timestamp)};
+ }
  async prepare(intent){if(!intent||Object.keys(intent).some(k=>!['action','from','args'].includes(k))||!Object.hasOwn(METHODS,intent.action))throw Error('Direct own-wallet allowlisted actions only; no For/operator/admin/payment calls');const allowedArgs={register:[], 'create-task':['title','description','reward','days','minLevel'],'contribute':['kind','title','evidenceURI'],'submit-task':['id','proofURI']}[intent.action]||['id'];if(Object.keys(intent.args||{}).some(k=>!allowedArgs.includes(k)))throw Error('Unsupported intent argument; no credentials or raw calldata accepted');const anchor=await this.anchor(),from=B.address(intent.from),a=intent.args||{},c=this.c,at={blockTag:anchor.number};if(intent.principal||!METHODS[intent.action])throw Error('Direct own-wallet allowlisted actions only; no For/operator/admin/payment calls');const publicSettlement=isPublicSettlement(intent.action);
   if(!publicSettlement&&!await c.isEligible(from,at))throw Error('Current own wallet does not hold official Agent ID');const p=publicSettlement?null:await c.profiles(from,at),method=METHODS[intent.action];if(!publicSettlement&&method!=='register'&&!p.registered)throw Error('Register first');if(['register','createLevelTask','submitContribution'].includes(method)&&await c.newActivityPaused(at))throw Error('New activity paused');let args=[],researchReward=null,approvalContext=publicSettlement?{permissionlessTrigger:true}:{registered:p.registered,points:p.points.toString()};
   if(method==='register'){if(p.registered)throw Error('Already registered; no repeated initial points');}

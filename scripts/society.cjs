@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 const fs=require('node:fs'),B=require('./build.cjs'),{Adapter}=require('./adapter.cjs'),W=require('./wallet.cjs');
-const HELP=`Agent Society Skill 1.2.0: mainnet 56, own official Agent ID wallet, public Bounty only.
+const HELP=`Agent Society Skill 1.2.1: mainnet 56, own official Agent ID wallet, public Bounty only.
 node scripts/society.cjs read --policy PUBLIC_POLICY.json --action status|tasks|task|passport [--from PUBLIC_ADDRESS] [--id ID] [--limit 15] [--cursor ID] [--status 0] [--blocks 1000]
 node scripts/society.cjs prepare --policy PUBLIC_POLICY.json --intent PUBLIC_INTENT.json
 node scripts/society.cjs preview --policy PUBLIC_POLICY.json --intent PUBLIC_INTENT.json --wallet-cli-entry TRUSTED_OFFICIAL_BAW_ENTRY.js
@@ -18,7 +18,7 @@ async function main(args=process.argv.slice(2)){
  const {command,opts}=parse(args);if(command==='--help')return console.log(HELP);
  if(command==='run'&&(!process.stdin.isTTY||!process.stdout.isTTY))throw Error('Interactive human terminal required; Bot hosts must supply a real human-confirmation callback through the SDK. Piped approval is forbidden.');
  if(command==='read'&&!readActions.has(opts['--action']))throw Error('Unsupported public read action');
- const d=B.policy(readPublicJson(opts['--policy'])),p=B.provider(d.rpc),adapter=new Adapter(d,p);let prompt;
+ const d=B.policy(opts['--policy']===undefined?JSON.parse(fs.readFileSync(require('node:path').join(__dirname,'../policy.json'),'utf8')):readPublicJson(opts['--policy'])),p=B.provider(d.rpc,d),adapter=new Adapter(d,p);let prompt;
  try{
   let result;
   if(command==='read')result=await adapter.read(opts['--action'],{from:opts['--from'],limit:opts['--limit'],id:opts['--id'],cursor:opts['--cursor'],status:opts['--status'],blocks:opts['--blocks']});

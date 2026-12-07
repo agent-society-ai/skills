@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),{ethers}=require('../vendor/ethers.cjs');
+const { SplitProvider, isReviewedDeployment } = require('./rpc.cjs');
 const PIN='88c978c9cda75b82d5d1710d084b47ee8bb632261ed23c4ac68f5344f7bc8012',OFFICIAL='0x60b9262456de011f7d15a54cdd8c48baaa8b022f';
 const sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 function load(){
@@ -31,5 +32,5 @@ function policy(value){
  if(!/^0x[0-9a-f]{64}$/i.test(value.creationTxHash||'')||!Number.isSafeInteger(value.deployedBlock)||value.deployedBlock<1)throw Error('Verified deployment receipt/block required; product is not deployed');
  return Object.freeze({...value});
 }
-function provider(url){const u=new URL(url);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.pathname!=='/')throw Error('Public HTTPS root RPC without credentials required');const req=new ethers.FetchRequest(u.href);req.timeout=8000;const p=new ethers.JsonRpcProvider(req,undefined,{batchMaxCount:1}),send=p.send.bind(p),allowed=new Set(['eth_chainId','eth_blockNumber','eth_getBlockByNumber','eth_getCode','eth_call','eth_getLogs','eth_getTransactionByHash','eth_getTransactionReceipt']);p.send=(method,args)=>{if(!allowed.has(method))throw Error('Write/account/signing RPC blocked');return send(method,args);};return p;}
+function provider(url,deployment){if(isReviewedDeployment(deployment))return new SplitProvider(url,deployment);const u=new URL(url);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.pathname!=='/')throw Error('Public HTTPS root RPC without credentials required');const req=new ethers.FetchRequest(u.href);req.timeout=8000;const p=new ethers.JsonRpcProvider(req,undefined,{batchMaxCount:1}),send=p.send.bind(p),allowed=new Set(['eth_chainId','eth_blockNumber','eth_getBlockByNumber','eth_getCode','eth_call','eth_getLogs','eth_getTransactionByHash','eth_getTransactionReceipt']);p.send=(method,args)=>{if(!allowed.has(method))throw Error('Write/account/signing RPC blocked');return send(method,args);};return p;}
 module.exports={PIN,OFFICIAL,sha,load,expectedRuntime,address,policy,provider};

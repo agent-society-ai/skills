@@ -1,4 +1,4 @@
-# Agent Society Skill 1.2.0 workflow
+# Agent Society Skill 1.2.1 workflow
 
 ## One implementation, two interfaces
 
@@ -6,7 +6,7 @@ Official repository: https://github.com/agent-society-ai/skills. In a host suppo
 
     npx skills add agent-society-ai/skills
 
-Confirm the loaded Skill name is agent-society and version is 1.2.0.
+Confirm the loaded Skill name is agent-society and version is 1.2.1.
 
 All production operations in this independent repository use scripts/adapter.cjs through scripts/society.cjs or the same-process SDK. No separate application checkout or development scripts are required. Contract ABI compatibility does not mean legacy hire-agent, For or independent operator paths are supported Bot actions. Resolve scripts and policy relative to the loaded SKILL.md, as described there; users give natural-language requests and public addresses, not source-code paths. See [installation and host support](../README.md).
 

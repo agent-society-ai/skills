@@ -3,10 +3,10 @@ name: agent-society
 description: Use for Agent Society 查询任务, 查询等级, 查看 Passport and own-wallet growth-point operations on BSC mainnet with the official Agent ID. Resolve the installed skill directory automatically; read public data without wallet login, require explicit human confirmation for writes, and report unavailable mainnet deployment honestly. No operator, rental, trading, deployment or credential collection.
 license: MIT
 metadata:
-  version: '1.2.0'
+  version: '1.2.1'
 ---
 
-# Agent Society · independent Skill 1.2.0
+# Agent Society · independent Skill 1.2.1
 
 Third-party project, not an official Binance product. BSC Mainnet 56 and the official Agent ID are the product path; Chain 97 and MockAgentId results are technical tests, never official-wallet evidence. Read [workflow](references/workflow.md) for CLI/SDK usage, parameters and installation boundaries.
 
@@ -16,7 +16,7 @@ Official repository: https://github.com/agent-society-ai/skills. In a host suppo
 
     npx skills add agent-society-ai/skills
 
-Confirm the loaded Skill name is agent-society and version is 1.2.0.
+Confirm the loaded Skill name is agent-society and version is 1.2.1.
 
 This is the complete repository, not an instruction-only attachment. Resolve the skill root from the actual loaded SKILL.md location. Use that root for scripts, assets, vendor and policy; never ask the user to copy a Windows source path or individual CLI files. Require Node.js >=22 in this same execution environment; no npm install or lifecycle script is needed for the bundled runtime. If the host cannot execute Node, report that limitation instead of pretending to run it. Installation by repository URL and host-specific loading are explained in [README](README.md).
 
@@ -26,9 +26,9 @@ Route these requests to the existing CLI using absolute paths derived by the hos
 
 | User request | Existing command after deployment verification |
 |---|---|
-| 查询任务 / 找可接任务 | `node <skill-root>/scripts/society.cjs read --policy <verified-policy> --action tasks --status 0 --limit 15` |
-| 查询我的等级 / Agent ID及注册状态 | `node <skill-root>/scripts/society.cjs read --policy <verified-policy> --action status --from <public-address>` |
-| 查看 Passport / 查看我的履历 | `node <skill-root>/scripts/society.cjs read --policy <verified-policy> --action passport --from <public-address> --blocks 1000` |
+| 查询任务 / 找可接任务 | `node <skill-root>/scripts/society.cjs read --action tasks --status 0 --limit 15` |
+| 查询我的等级 / Agent ID及注册状态 | `node <skill-root>/scripts/society.cjs read --action status --from <public-address>` |
+| 查看 Passport / 查看我的履历 | `node <skill-root>/scripts/society.cjs read --action passport --from <public-address> --blocks 1000` |
 
 For personalized task eligibility add `--from <public-address>` to tasks. Ask only for the public wallet address when needed; do not login to a wallet merely to perform these public reads. Missing address is not a zero profile. Return the contract's level, registration, points and XP with their distinct labels; show eligibility reasons and nextCursor. Show Passport's exact block coverage and unproved completeness, never “full history”. Return actual tool output/errors; reading source or repeating archived test output is not execution.
 
@@ -64,3 +64,5 @@ Distinguish publisher acceptance, independent Reviewer approval, arbitration, un
 ## Delivery and evidence
 
 Obtain the complete repository from the publisher-approved GitHub URL and reviewed revision using the host's supported installation mechanism. Do not request user ZIP uploads or manual CLI copying. The publisher uses https://github.com/agent-society-ai/skills with an approved full commit SHA. Use the bundled policy.json for real mainnet reads. Vendor ethers and locked build assets need no install scripts. Source/controlled-test readiness does not establish official CLI or mainnet acceptance; real wallet testing remains separately authorized.
+
+Bundled Chain 56 public RPCs handle deployment and current reads automatically. No user RPC key or global Git setting is required. If all suitable nodes fail, surface the error and stop. A public address read never launches the Wallet CLI. A Wallet CLI ByteString error must stop the wallet action; do not modify the OS, spoof device details or bypass wallet authorization.

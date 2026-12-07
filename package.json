@@ -1,6 +1,6 @@
 {
   "name": "agent-society-skill",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Independent mainnet Agent Society adapter for the official Binance Agentic Wallet Skill",
   "engines": {
