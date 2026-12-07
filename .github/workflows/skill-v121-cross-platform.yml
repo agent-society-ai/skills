@@ -1,0 +1,38 @@
+name: V1.2.1 frozen Skill cross-platform QA
+on:
+  push:
+    branches: [qa-agent-society-v121]
+permissions:
+  contents: read
+env:
+  CANDIDATE_SHA: '9db93701773fff226aa6bee87577b8c8bed0cb82'
+jobs:
+  candidate-install:
+    name: Install Skill on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: win32
+          - os: ubuntu-latest
+            platform: linux
+          - os: macos-latest
+            platform: darwin
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: Checkout QA harness
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Use supported Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check out frozen candidate and verify installation
+        run: node .github/qa/verify-skill-install.cjs
+        env:
+          EXPECTED_PLATFORM: ${{ matrix.platform }}
+
